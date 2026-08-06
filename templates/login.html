@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#faf6ef">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="The Hideaway">
+  <title>The Hideaway</title>
+  <link rel="manifest" href="/manifest.json?v=2">
+  <link rel="icon" href="/static/icons/icon-192-v2.png">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192-v2.png">
+  <link rel="stylesheet" href="/static/css/main.css?v=8">
+</head>
+<body>
+<div class="page">
+  <main class="pass-wrap">
+    <p class="pass-site-name">The Hideaway</p>
+    <p class="pass-copy">Welcome back.</p>
+    <div class="pass-fields">
+      <input class="pass-input" type="password" id="passcode-input"
+             placeholder="your passphrase"
+             autocomplete="off" autocorrect="off" spellcheck="false">
+      <p class="pass-error" id="code-error"></p>
+      <button class="btn" onclick="submitLogin()">Enter</button>
+    </div>
+  </main>
+</div>
+<script src="/static/js/app.js?v=10"></script>
+<script>
+async function submitLogin() {
+  const input = document.getElementById('passcode-input');
+  const code = input.value.trim();
+  const error = document.getElementById('code-error');
+
+  if (!code) return;
+
+  try {
+    const res = await fetch('/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({code})
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      window.location.href = '/';
+      return;
+    }
+
+    if (res.status === 429) {
+      error.textContent = 'Too many attempts. Try again in a few minutes.';
+      input.value = '';
+      input.disabled = true;
+      return;
+    }
+
+    error.textContent = "That's not right. Try again.";
+    input.value = '';
+    input.focus();
+
+  } catch (e) {
+    error.textContent = 'Something went wrong. Try again.';
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') submitLogin(); });
+</script>
+</body>
+</html>

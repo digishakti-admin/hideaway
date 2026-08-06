@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Our Story — The Hideaway{% endblock %}
+{% block body %}
+<div class="page">
+
+  <header class="site-header">
+    <a href="/" class="site-title">The Hideaway</a>
+    <div class="site-nav">
+      <a href="/story" class="nav-link">Our Story</a>
+      <a href="/logout" class="logout-link">Logout</a>
+    </div>
+  </header>
+
+  <p class="story-section-label">Everything, in order</p>
+  <p class="story-intro">Read, pause, and leave something back if you want to.</p>
+
+  <div class="story-feed">
+    {% for drop in drops %}
+    <div class="story-item" id="drop-{{ drop.id }}">
+
+      <div class="story-meta">
+        {% if drop.created_at %}{{ drop.created_at.strftime('%d %b %Y') }} · {% endif %}
+        Week {{ drop.week_number }}
+      </div>
+      <div class="story-title">{{ drop.title }}</div>
+      {% if drop.subtitle %}
+      <div class="story-subtitle">{{ drop.subtitle }}</div>
+      {% endif %}
+      {% if drop.body_html %}
+      <div class="story-body">{{ drop.body_html|safe }}</div>
+      {% endif %}
+
+      {% for r in drop.responses %}
+      <div class="response-wrap">
+        <div class="response-label">
+          Your response
+          {% if r.submitted_at %}· {{ r.submitted_at.strftime('%d %b') }}{% endif %}
+        </div>
+        {% if r.response_text %}
+        <p class="response-text">{{ r.response_text }}</p>
+        {% endif %}
+        {% if r.media_filename %}
+        <div style="margin-top:0.75rem;">
+          <img src="/uploads/{{ r.media_filename }}"
+               style="max-width:100%;max-height:280px;object-fit:cover;" alt="">
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      {% if loop.last %}
+      <div class="response-form">
+        <span class="response-form-label">Leave something back</span>
+        <form method="POST" action="/story/{{ drop.id }}/respond" enctype="multipart/form-data">
+          <textarea name="response_text" placeholder="Write something..."></textarea>
+          <span class="file-input-label">Add an image (optional)</span>
+          <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp"
+                 style="font-family:var(--f-mono);font-size:0.7rem;color:var(--ink-faint);margin-bottom:1rem;display:block;">
+          <button type="submit" class="btn">Send</button>
+        </form>
+      </div>
+      {% endif %}
+
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:4rem 0;">
+      <p style="font-family:var(--f-serif);font-style:italic;color:var(--ink-faint);">
+        Nothing has appeared here yet. Stand by.
+      </p>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

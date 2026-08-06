@@ -1,0 +1,13 @@
+gunicorn.env
+safehouse.db
+static/uploads/
+uploads/
+old_uploads/
+export.json
+venv/
+__pycache__/
+*.pyc
+*.pyo
+instance/
+.env
+*.db

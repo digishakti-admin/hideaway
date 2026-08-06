@@ -1,0 +1,57 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Drops{% endblock %}
+{% set active = 'drops' %}
+{% block content %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+  <span style="font-family:var(--f-mono);font-size:0.65rem;letter-spacing:0.2em;color:var(--rust);text-transform:uppercase;">All Drops</span>
+  <a href="/admin/drops/new" class="admin-btn primary">+ New Drop</a>
+</div>
+
+<div class="admin-card">
+  {% for d in drops %}
+  <div class="drop-row">
+    <div class="drop-num">{{ loop.index }}</div>
+    <div class="drop-info">
+      <div class="drop-title">{{ d.title }}</div>
+      {% if d.subtitle %}<div class="drop-subtitle">{{ d.subtitle }}</div>{% endif %}
+      <div style="margin-top:0.4rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+        <span class="drop-status {{ 'published' if d.is_published else 'draft' }}">
+          {{ 'Published' if d.is_published else 'Draft' }}
+        </span>
+        <span style="font-size:0.6rem;color:var(--ink-faint);">
+          {{ d.responses|length }} response{{ 's' if d.responses|length != 1 else '' }}
+        </span>
+        {% if d.created_at %}
+        <span style="font-size:0.6rem;color:var(--ink-faint);">{{ d.created_at.strftime('%d %b %Y') }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="drop-actions">
+      <a href="/admin/drops/{{ d.id }}/edit" class="admin-btn" style="text-align:center;font-size:0.6rem;">Edit</a>
+      <a href="/admin/drops/{{ d.id }}/responses" class="admin-btn" style="text-align:center;font-size:0.6rem;">Responses</a>
+      {% if not d.is_published %}
+      <button class="admin-btn primary" onclick="publishDrop({{ d.id }})" style="font-size:0.6rem;">Publish</button>
+      {% endif %}
+      <button class="admin-btn danger" onclick="deleteDrop({{ d.id }})" style="font-size:0.6rem;">Delete</button>
+    </div>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:3rem;color:var(--ink-faint);font-style:italic;">No drops yet.</div>
+  {% endfor %}
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  async function publishDrop(id) {
+    await fetch(`/admin/drops/${id}/publish`, {method:'POST', credentials:'include'});
+    location.reload();
+  }
+  async function deleteDrop(id) {
+    if (!confirm('Delete this drop and all its responses?')) return;
+    await fetch(`/admin/drops/${id}/delete`, {method:'POST', credentials:'include'});
+    location.reload();
+  }
+</script>
+{% endblock %}

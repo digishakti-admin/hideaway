@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}The Hideaway{% endblock %}
+{% block body %}
+<div class="page">
+
+  <header class="site-header">
+    <a href="/" class="site-title">The Hideaway</a>
+    <div class="site-nav">
+      <a href="/story" class="nav-link">Our Story</a>
+      <a href="/logout" class="logout-link">Logout</a>
+    </div>
+  </header>
+
+  <main class="home-wrap">
+
+    {% if mode == 'countdown' %}
+
+    <div class="countdown-card">
+      <div class="countdown-label">Something is coming</div>
+      <div class="countdown-grid" id="countdown" data-target="{{ target_date }}">
+        <div class="count-unit">
+          <span class="count-number" id="cd-days">--</span>
+          <span class="count-label">Days</span>
+        </div>
+        <div class="count-unit">
+          <span class="count-number" id="cd-hours">--</span>
+          <span class="count-label">Hrs</span>
+        </div>
+        <div class="count-unit">
+          <span class="count-number" id="cd-minutes">--</span>
+          <span class="count-label">Min</span>
+        </div>
+        <div class="count-unit">
+          <span class="count-number" id="cd-seconds">--</span>
+          <span class="count-label">Sec</span>
+        </div>
+      </div>
+    </div>
+
+    {% if recent_drops %}
+    <div class="recent-drops-wrap">
+      <p class="recent-drops-label">Recent drops</p>
+      {% for drop in recent_drops %}
+      <div class="recent-drop-card">
+        <div class="recent-drop-week">
+          Week {{ drop.week_number }}
+          {% if drop.created_at %} · {{ drop.created_at.strftime('%d %b %Y') }}{% endif %}
+        </div>
+        <div class="recent-drop-title">{{ drop.title }}</div>
+        {% if drop.subtitle %}
+        <div class="recent-drop-subtitle">{{ drop.subtitle }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <a href="/story" class="read-more-link">Read in full →</a>
+    </div>
+    {% endif %}
+
+    <div class="notify-section">
+      <p class="notify-hint">Stay close — new drops will find you</p>
+      <button class="btn" id="enable-notifications">Allow notifications</button>
+    </div>
+
+    {% elif mode == 'experience' %}
+
+    <div style="text-align:center; max-width:320px; margin:0 auto;">
+      <p class="pass-site-name" style="margin-bottom:2rem;">The Hideaway</p>
+      <p style="font-family:var(--f-serif);font-size:1.05rem;font-style:italic;line-height:2;color:var(--ink);font-weight:300;">
+        Welcome.<br><br>
+        Everything has been arranged.<br>
+        All you have to do is enjoy it.
+      </p>
+      <div class="divider" style="margin:2rem 0;"><span class="divider-symbol">✦</span></div>
+      <p style="font-family:var(--f-serif);font-style:italic;color:var(--ink-soft);font-size:0.95rem;">— Scrappy</p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:1rem;width:100%;">
+      <a href="/story" class="btn">Our Story</a>
+      <a href="/vera" class="btn btn-primary">Talk to VERA</a>
+    </div>
+
+    {% elif mode == 'complete' %}
+
+    <div style="text-align:center;max-width:300px;margin:0 auto;">
+      <p style="font-family:var(--f-serif);font-size:1.1rem;font-style:italic;line-height:2;color:var(--ink);font-weight:300;">
+        Every good story<br>needs an ending<br>worth remembering.<br><br>
+        This one does.
+      </p>
+    </div>
+
+    {% endif %}
+
+  </main>
+</div>
+{% endblock %}

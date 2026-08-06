@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}VERA — Safe House{% endblock %}
+
+{% block body %}
+<div class="vera-screen">
+
+  <div class="vera-header">
+    <div class="vera-status"></div>
+    <span class="vera-name">V E R A</span>
+    <span class="vera-subtitle">HOLIDAY CONCIERGE — HQ</span>
+  </div>
+
+  <div class="vera-messages" id="vera-messages">
+    <!-- Messages render here -->
+  </div>
+
+  <div id="vera-typing" class="vera-typing hidden" style="padding-left: 1.25rem;">
+    <span></span><span></span><span></span>
+  </div>
+
+  <div class="vera-options" id="vera-options">
+    <button class="vera-option" id="vera-start-btn" onclick="startVera()">
+      BEGIN DEBRIEF
+    </button>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let sessionId = null;
+
+  function addMessage(text, isChoice = false) {
+    const messages = document.getElementById('vera-messages');
+    const div = document.createElement('div');
+    div.className = 'vera-message' + (isChoice ? ' vera-choice' : '');
+    div.innerHTML = `<p>${text}</p>`;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function showTyping() {
+    document.getElementById('vera-typing').classList.remove('hidden');
+    document.getElementById('vera-options').innerHTML = '';
+  }
+
+  function hideTyping() {
+    document.getElementById('vera-typing').classList.add('hidden');
+  }
+
+  function renderOptions(options) {
+    const container = document.getElementById('vera-options');
+    container.innerHTML = '';
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'vera-option';
+      btn.textContent = opt;
+      btn.onclick = () => chooseOption(opt);
+      container.appendChild(btn);
+    });
+  }
+
+  async function startVera() {
+    document.getElementById('vera-start-btn').disabled = true;
+    showTyping();
+
+    try {
+      const res = await fetch('/vera/start', { method: 'POST' });
+      const data = await res.json();
+      sessionId = data.session_id;
+
+      setTimeout(() => {
+        hideTyping();
+        addMessage(data.message);
+        if (data.options && data.options.length > 0) {
+          renderOptions(data.options);
+        }
+      }, 1200);
+    } catch (e) {
+      hideTyping();
+      addMessage('Connection to HQ interrupted. Stand by.');
+    }
+  }
+
+  async function chooseOption(choice) {
+    if (!sessionId) return;
+
+    addMessage(choice, true);
+    showTyping();
+
+    try {
+      const res = await fetch('/vera/respond', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId, choice })
+      });
+      const data = await res.json();
+
+      setTimeout(() => {
+        hideTyping();
+        addMessage(data.message);
+        if (data.options && data.options.length > 0) {
+          renderOptions(data.options);
+        } else {
+          // End of session
+          const container = document.getElementById('vera-options');
+          container.innerHTML = '<p class="text-muted text-sm text-center typewriter" style="padding: 1rem; letter-spacing: 0.1em; font-size: 0.7rem;">— VERA SIGNING OFF —</p>';
+        }
+      }, 1000 + Math.random() * 800);
+    } catch (e) {
+      hideTyping();
+      addMessage('Signal lost. Reconnecting...');
+    }
+  }
+</script>
+{% endblock %}

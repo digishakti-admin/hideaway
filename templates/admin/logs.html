@@ -1,0 +1,140 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Activity{% endblock %}
+{% set active = 'logs' %}
+{% block content %}
+
+<div class="summary-row">
+  <div class="summary-box"><div class="summary-num">{{ total }}</div><div class="summary-label">Total</div></div>
+  <div class="summary-box"><div class="summary-num">{{ logins }}</div><div class="summary-label">Logins</div></div>
+  <div class="summary-box"><div class="summary-num">{{ responses }}</div><div class="summary-label">Responses</div></div>
+  <div class="summary-box"><div class="summary-num">{{ unique_ips }}</div><div class="summary-label">Unique IPs</div></div>
+</div>
+
+<div class="filter-row">
+  <button class="filter-btn active" onclick="filterLogs('all',this)">All</button>
+  <button class="filter-btn" onclick="filterLogs('story',this)">Story</button>
+  <button class="filter-btn" onclick="filterLogs('login_success',this)">Logins</button>
+  <button class="filter-btn" onclick="filterLogs('login_failed',this)">Failed</button>
+  <button class="filter-btn" onclick="filterLogs('response',this)">Responses</button>
+  <button class="filter-btn" onclick="filterLogs('vera',this)">VERA</button>
+</div>
+
+<div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
+  <button class="admin-btn" onclick="clearLogs()">Clear logs</button>
+</div>
+
+<div style="overflow-x:auto;">
+  <table class="log-table">
+    <thead>
+      <tr>
+        <th>Time (IST)</th>
+        <th>Activity</th>
+        <th>Path</th>
+        <th>IP</th>
+        <th>Device</th>
+      </tr>
+    </thead>
+    <tbody id="log-body">
+      {% for log in logs.items %}
+
+      {% if not log.event and log.path == '/' %}
+        {% set activity = 'open' %}
+      {% elif not log.event and log.path == '/story' %}
+        {% set activity = 'story' %}
+      {% else %}
+        {% set activity = log.event or '' %}
+      {% endif %}
+
+      <tr data-event="{{ activity }}">
+        <td class="time-cell">
+          {% set ist_time = log.timestamp + timedelta(hours=5, minutes=30) %}
+          {{ ist_time.strftime('%d %b %Y') }}<br>
+          <span style="opacity:0.6;">{{ ist_time.strftime('%H:%M:%S') }}</span>
+        </td>
+
+        <td>
+          {% if activity == 'open' %}
+            <span class="event-badge">Hideaway opened</span>
+          {% elif activity == 'story' %}
+            <span class="event-badge">Story opened</span>
+          {% elif activity == 'login_success' %}
+            <span class="event-badge ev-login">Login ✓</span>
+          {% elif activity == 'login_failed' %}
+            <span class="event-badge ev-login_failed">Failed ✗</span>
+          {% elif 'response' in activity %}
+            <span class="event-badge ev-response">Response submitted</span>
+          {% elif 'vera' in activity %}
+            <span class="event-badge ev-vera">{{ activity }}</span>
+          {% elif 'passcode' in activity %}
+            <span class="event-badge ev-passcode">{{ activity }}</span>
+          {% elif activity == 'push_subscribed' %}
+            <span class="event-badge">Notifications enabled</span>
+          {% elif activity %}
+            <span style="color:var(--ink-faint);font-size:0.65rem;">{{ activity }}</span>
+          {% else %}
+            <span style="color:var(--border);">—</span>
+          {% endif %}
+        </td>
+
+        <td class="path-cell">{{ log.path }}</td>
+
+        <td class="ip-cell">
+          {{ log.ip or '—' }}
+        </td>
+
+        <td class="ua-cell" title="{{ log.user_agent }}">
+          {% if log.user_agent %}
+            {% if 'Android' in log.user_agent %}📱 Android
+            {% elif 'iPhone' in log.user_agent %}📱 iPhone
+            {% elif 'Windows' in log.user_agent %}🖥 Windows
+            {% elif 'Mac' in log.user_agent %}🖥 Mac
+            {% else %}{{ log.user_agent[:25] }}{% endif %}
+            {% if 'Chrome' in log.user_agent %} · Chrome
+            {% elif 'Firefox' in log.user_agent %} · Firefox
+            {% elif 'Safari' in log.user_agent %} · Safari{% endif %}
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div style="display:flex;gap:1rem;margin-top:1.5rem;align-items:center;">
+  {% if logs.has_prev %}<a href="?page={{ logs.prev_num }}" class="admin-btn">← Prev</a>{% endif %}
+  <span style="color:var(--ink-faint);font-size:0.65rem;">Page {{ logs.page }} of {{ logs.pages }}</span>
+  {% if logs.has_next %}<a href="?page={{ logs.next_num }}" class="admin-btn">Next →</a>{% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function clearLogs() {
+    if (!confirm('Clear all activity logs? This cannot be undone.')) return;
+
+    const res = await fetch('/admin/logs/clear', {
+      method: 'POST'
+    });
+
+    if (res.ok) {
+      location.reload();
+    } else {
+      alert('Could not clear logs.');
+    }
+  }
+
+  function filterLogs(type, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    document.querySelectorAll('#log-body tr').forEach(row => {
+      if (type === 'all') {
+        row.style.display = '';
+      } else {
+        row.style.display = row.dataset.event.includes(type) ? '' : 'none';
+      }
+    });
+  }
+</script>
+{% endblock %}

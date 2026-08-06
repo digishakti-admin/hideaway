@@ -1,0 +1,137 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Dashboard{% endblock %}
+{% set active = 'dashboard' %}
+{% block content %}
+
+<div class="stat-row">
+  <div class="stat-box">
+    <div class="stat-number">{{ visit_count }}</div>
+    <div class="stat-label">Visits</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-number">{{ subscriber_count }}</div>
+    <div class="stat-label">Subscribers</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-number">{{ drop_count }}</div>
+    <div class="stat-label">Drops</div>
+  </div>
+</div>
+
+<div class="admin-card">
+  <h3>Site Mode</h3>
+  <div style="display:flex;gap:0.75rem;margin-bottom:1rem;flex-wrap:wrap;">
+    <button class="admin-btn {% if site_mode == 'countdown' %}primary{% endif %}" onclick="setMode('countdown')">Countdown</button>
+    <button class="admin-btn {% if site_mode == 'experience' %}primary{% endif %}" onclick="setMode('experience')">Experience</button>
+    <button class="admin-btn {% if site_mode == 'complete' %}primary{% endif %}" onclick="setMode('complete')">Complete</button>
+  </div>
+  <div style="font-size:0.7rem;color:var(--ink-faint);margin-bottom:1rem;">
+    Current: <strong style="color:var(--rust);">{{ site_mode }}</strong>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Target date</label>
+    <input type="datetime-local" class="form-input" id="target-date" value="{{ target_date }}">
+  </div>
+  <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+    <button class="admin-btn primary" onclick="saveConfig()">Save</button>
+    <button class="admin-btn danger" onclick="resetPasscode()">Reset passcode</button>
+  </div>
+</div>
+
+<div class="admin-card">
+  <h3>Send Push Notification</h3>
+  <div class="form-group">
+    <label class="form-label">Title</label>
+    <input type="text" class="form-input" id="push-title" value="The Hideaway">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Message</label>
+    <input type="text" class="form-input" id="push-body" placeholder="Something new has appeared.">
+  </div>
+  <div class="form-group">
+    <label class="form-label">URL</label>
+    <input type="text" class="form-input" id="push-url" value="/">
+  </div>
+  <button class="admin-btn primary" onclick="sendPush()">Send</button>
+  <span id="push-status" style="margin-left:1rem;font-size:0.72rem;color:var(--rust);"></span>
+</div>
+
+
+  <div class="form-group">
+    <label class="form-label">Trigger moment</label>
+    <select class="form-select" id="vera-moment">
+      <option value="dance">Slow Dance</option>
+      <option value="pool">Pool Time</option>
+      <option value="massage">Massage</option>
+      <option value="goodbye">Goodbye</option>
+    </select>
+  </div>
+  <button class="admin-btn" onclick="triggerVera()">Trigger</button>
+</div>
+
+<div class="admin-card">
+  <h3>Recent Activity</h3>
+  {% for log in recent_logs %}
+  <div style="display:flex;gap:1rem;padding:0.4rem 0;border-bottom:1px solid var(--border-soft);font-size:0.68rem;flex-wrap:wrap;">
+    <span style="color:var(--ink-faint);min-width:130px;white-space:nowrap;">{{ log.timestamp.strftime('%d %b %H:%M:%S') }}</span>
+    <span style="color:var(--ink-faint);">{{ log.path }}</span>
+    <span style="color:var(--rust);margin-left:auto;">{{ log.event or '—' }}</span>
+  </div>
+  {% endfor %}
+  <div style="margin-top:0.75rem;">
+    <a href="/admin/logs" class="admin-btn" style="font-size:0.6rem;">View all logs →</a>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  async function setMode(mode) {
+    const currentMode = '{{ site_mode }}';
+
+    if (mode === currentMode) return;
+
+    const confirmed = confirm(
+      `Switch The Hideaway from ${currentMode.toUpperCase()} to ${mode.toUpperCase()} mode?`
+    );
+
+    if (!confirmed) return;
+
+    const res = await fetch('/admin/config', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({site_mode: mode})
+    });
+
+    if (res.ok) {
+      location.reload();
+    } else {
+      alert('Mode change failed.');
+    }
+  }
+
+  async function saveConfig() {
+    await fetch('/admin/config', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_date:document.getElementById('target-date').value})});
+    alert('Saved.');
+  }
+  async function resetPasscode() {
+    if (!confirm('Reset her passcode?')) return;
+    await fetch('/admin/config', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({passcode_set:'false',access_code:''})});
+    alert('Passcode reset.');
+  }
+  async function sendPush() {
+    const status = document.getElementById('push-status');
+    status.textContent = 'Sending...';
+    try {
+      const res = await fetch('/push/send', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:document.getElementById('push-title').value,body:document.getElementById('push-body').value,url:document.getElementById('push-url').value})});
+      const data = await res.json();
+      status.textContent = data.success ? 'Sent ✓' : 'Failed ✗';
+    } catch(e) { status.textContent = 'Error'; }
+    setTimeout(() => { status.textContent = ''; }, 3000);
+  }
+  async function triggerVera() {
+    await fetch('/vera/nudge', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:document.getElementById('vera-session').value,moment:document.getElementById('vera-moment').value})});
+    alert('VERA moment triggered.');
+  }
+</script>
+{% endblock %}

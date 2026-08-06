@@ -1,0 +1,86 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ 'Edit Drop' if drop else 'New Drop' }}{% endblock %}
+{% set active = 'drops' %}
+{% block content %}
+
+<div style="margin-bottom:1.5rem;font-family:var(--f-mono);font-size:0.65rem;letter-spacing:0.2em;color:var(--rust);text-transform:uppercase;">
+  {{ 'Edit Drop' if drop else 'New Drop' }}
+</div>
+
+<div class="admin-card">
+  <form method="POST" id="drop-form">
+    <div style="display:flex;gap:1rem;">
+      <div class="form-group" style="flex:0 0 120px;">
+        <label class="form-label">Status</label>
+        <select name="is_published" class="form-select">
+          <option value="false" {% if not drop or not drop.is_published %}selected{% endif %}>Draft</option>
+          <option value="true" {% if drop and drop.is_published %}selected{% endif %}>Published</option>
+        </select>
+      </div>
+      <div class="form-group" style="flex:0 0 80px;">
+        <label class="form-label">Week no.</label>
+        <input type="number" name="week_number" class="form-input"
+               value="{{ drop.week_number if drop else next_week }}" required min="1">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Title</label>
+      <input type="text" name="title" class="form-input" id="title-input"
+             value="{{ drop.title if drop else '' }}" required
+             placeholder="e.g. Something is being arranged">
+      <div class="char-count"><span id="title-count">{{ drop.title|length if drop else 0 }}</span> chars</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Subtitle <span style="opacity:0.5;font-size:0.9em;">(italic, shown under title)</span></label>
+      <input type="text" name="subtitle" class="form-input"
+             value="{{ drop.subtitle if drop else '' }}"
+             placeholder="e.g. A few small things for the journey">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Body</label>
+      <div class="tab-row">
+        <button type="button" class="tab-btn active" onclick="showTab('write',this)">Write</button>
+        <button type="button" class="tab-btn" onclick="showTab('preview',this)">Preview</button>
+      </div>
+      <div id="write-tab">
+        <textarea name="body_html" class="form-textarea" id="body-input"
+                  style="min-height:220px;font-family:var(--f-serif);font-size:1rem;line-height:1.8;"
+                  placeholder="Write the drop content. Plain text or HTML both work.">{{ drop.body_html if drop else '' }}</textarea>
+        <div class="char-count"><span id="body-count">{{ drop.body_html|length if drop else 0 }}</span> chars</div>
+      </div>
+      <div id="preview-tab" style="display:none;">
+        <div class="preview-box" id="preview-content"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.75rem;margin-top:1.5rem;flex-wrap:wrap;">
+      <button type="submit" class="admin-btn primary">Save</button>
+      <a href="/admin/drops" class="admin-btn">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  const titleEl = document.getElementById('title-input');
+  const bodyEl  = document.getElementById('body-input');
+  titleEl.addEventListener('input', () => document.getElementById('title-count').textContent = titleEl.value.length);
+  bodyEl.addEventListener('input',  () => document.getElementById('body-count').textContent  = bodyEl.value.length);
+  function showTab(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (tab === 'preview') {
+      document.getElementById('write-tab').style.display = 'none';
+      document.getElementById('preview-tab').style.display = 'block';
+      document.getElementById('preview-content').innerHTML = bodyEl.value || '<em style="opacity:0.3">Nothing written yet.</em>';
+    } else {
+      document.getElementById('write-tab').style.display = 'block';
+      document.getElementById('preview-tab').style.display = 'none';
+    }
+  }
+  let changed = false;
+  document.querySelectorAll('input,textarea,select').forEach(el => el.addEventListener('input', () => changed = true));
+  window.addEventListener('beforeunload', e => { if (changed) { e.preventDefault(); e.returnValue = ''; } });
+  document.getElementById('drop-form').addEventListener('submit', () => { changed = false; });
+</script>
+{% endblock %}

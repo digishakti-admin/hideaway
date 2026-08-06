@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#faf6ef">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="The Hideaway">
+  <title>The Hideaway</title>
+  <link rel="manifest" href="/manifest.json?v=2">
+  <link rel="icon" href="/static/icons/icon-192-v2.png">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192-v2.png">
+  <link rel="stylesheet" href="/static/css/main.css?v=8">
+</head>
+<body>
+<div class="page">
+  <main class="pass-wrap">
+    <p class="pass-site-name">The Hideaway</p>
+    <p class="pass-copy">
+      Every good story needs a door.<br>
+      Choose a passphrase to secure yours.
+    </p>
+    <div class="pass-fields">
+      <input class="pass-input" type="text" id="passcode-input"
+             placeholder="choose your passphrase"
+             autocomplete="off" autocorrect="off" spellcheck="false">
+      <input class="pass-input" type="text" id="passcode-confirm"
+             placeholder="say it again"
+             autocomplete="off" autocorrect="off" spellcheck="false">
+      <p class="pass-error" id="code-error"></p>
+      <button class="btn" onclick="createPasscode()">Set passphrase</button>
+    </div>
+  </main>
+</div>
+<script src="/static/js/app.js?v=6"></script>
+<script>
+async function createPasscode() {
+  const code = document.getElementById('passcode-input').value.trim();
+  const confirm = document.getElementById('passcode-confirm').value.trim();
+  const error = document.getElementById('code-error');
+  if (code.length < 3) { error.textContent = 'Too short — try something more memorable.'; return; }
+  if (code !== confirm) { error.textContent = "These don't match."; return; }
+  const res = await fetch('/create-passcode', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({code})
+  });
+  if (res.ok) { window.location.href = '/'; }
+  else { error.textContent = 'Something went wrong. Try again.'; }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter') createPasscode(); });
+</script>
+</body>
+</html>
